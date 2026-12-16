@@ -18,7 +18,8 @@ ARG API_URL=https://api.akeyless.io
 
 RUN apt-get update -y && \
     apt-get install -y curl wget && \
-    useradd -m steampipe && \
+    groupadd -g 1000 steampipe && \
+    useradd -u 1000 -g 1000 -m steampipe && \
     /bin/sh -c "$(curl -fsSL https://steampipe.io/install/steampipe.sh)"
 
 USER steampipe:steampipe
@@ -38,13 +39,17 @@ COPY   --chown=steampipe:steampipe create_plugin_config.sh  /home/steampipe/crea
 #   docker build --target plugintest \
 #     --secret id=akeyless_access_id,env=AKEYLESS_ACCESS_ID \
 #     --secret id=akeyless_access_key,env=AKEYLESS_ACCESS_KEY .
-RUN --mount=type=secret,id=akeyless_access_id,uid=1000,gid=1000 \
-    --mount=type=secret,id=akeyless_access_key,uid=1000,gid=1000 \
+RUN --mount=type=secret,id=akeyless_access_id,uid=1000,gid=1000,required=true \
+    --mount=type=secret,id=akeyless_access_key,uid=1000,gid=1000,required=true \
     set -eu && \
     CONFIG_FILE="/home/steampipe/.steampipe/config/akeyless.spc" && \
     trap 'rm -f "$CONFIG_FILE"' EXIT && \
     chmod +x create_plugin_config.sh && \
-    ./create_plugin_config.sh "$(cat /run/secrets/akeyless_access_id)" "$(cat /run/secrets/akeyless_access_key)" "$CONFIG_FILE" "${API_URL}" && \
+    AKEYLESS_ACCESS_ID="$(cat /run/secrets/akeyless_access_id)" \
+    AKEYLESS_ACCESS_KEY="$(cat /run/secrets/akeyless_access_key)" \
+    CONFIG_PATH="$CONFIG_FILE" \
+    API_URL="${API_URL}" \
+    ./create_plugin_config.sh && \
     steampipe query "SELECT role_name FROM akeyless.akeyless_role;" && sleep 1s && \
     steampipe query "SELECT item_name FROM akeyless.akeyless_item;" && sleep 1s && \
     steampipe query "SELECT auth_method_name FROM akeyless.akeyless_auth_method;" && sleep 1s && \
