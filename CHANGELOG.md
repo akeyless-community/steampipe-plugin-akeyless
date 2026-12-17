@@ -1,3 +1,11 @@
+# v0.0.12
+
+## Security
+
+- Test Docker image no longer receives Akeyless credentials as build args; `docker build` now requires BuildKit `--secret` mounts (`akeyless_access_id`, `akeyless_access_key`), and the generated `akeyless.spc` is removed on exit.
+- `create_plugin_config.sh` writes the config with owner-only permissions (`0600`), validates required inputs, and accepts credentials via environment variables instead of positional arguments.
+- Fixed `API_URL` not being applied to the generated plugin config.
+
 # v0.0.11
 
 ## Dependencies
